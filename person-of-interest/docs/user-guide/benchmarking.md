@@ -102,6 +102,13 @@ make benchmark-stream-density DEVICE=all-gpu-cpu.env \
 The `DEVICE` setting is propagated to every `init.sh` call during scale-up
 iterations — no manual re-init is required.
 
+During scale-up, a failed Compose start or pipeline volume setup stops the
+run. When the MediaMTX API is available, the new camera's exact RTSP path
+must be ready. Otherwise the publisher process is checked as a fallback.
+The warm-up probe looks for a face embedding or POI match on the same log
+line as the exact camera ID. This diagnostic does not replace the benchmark's
+alert checks or provide a latency sample.
+
 ## Benchmark Parameters
 
 | Parameter | Default | Description |
