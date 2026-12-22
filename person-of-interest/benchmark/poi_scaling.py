@@ -780,8 +780,11 @@ def scale_pipeline_services(app_dir: str, num_scenes: int,
         logger.info("Removing stale containers for new services: %s …", " ".join(new_cam_services))
         docker_compose(app_dir, f"rm -f {' '.join(new_cam_services)}")
 
-    logger.info("Starting new camera streams …")
-    docker_compose(app_dir, "up -d --no-recreate --remove-orphans")
+    # Make starts the POI backend and its fixed-name dependencies in a separate
+    # project. An untargeted SceneScape up would try to create them again.
+    streams = ["lp-cams", "lp-cams-2", "lp-video", "lp-video-2"]
+    streams.extend(f"lp-video-{base_camera_count + i}" for i in range(1, num_scenes - 1))
+    docker_compose(app_dir, f"up -d --no-recreate --remove-orphans {' '.join(streams)}")
 
     project = "storewide-lp"
     if num_scenes > 1:

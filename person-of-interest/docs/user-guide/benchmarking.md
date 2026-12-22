@@ -102,7 +102,10 @@ make benchmark-stream-density DEVICE=all-gpu-cpu.env \
 The `DEVICE` setting is propagated to every `init.sh` call during scale-up
 iterations — no manual re-init is required.
 
-During scale-up, a failed Compose start or pipeline volume setup stops the
+Scale-up targets SceneScape camera services and their dependencies, leaving
+the already running POI application in its own Compose project. The new video
+pipeline starts after volume setup and the publisher readiness check.
+A failed Compose start or pipeline volume setup stops the
 run. When the MediaMTX API is available, the new camera's exact RTSP path
 must be ready. Otherwise the publisher process is checked as a fallback.
 The warm-up probe looks for a face embedding or POI match on the same log

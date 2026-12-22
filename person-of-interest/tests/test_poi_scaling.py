@@ -2,12 +2,38 @@
 import json
 import subprocess
 import unittest
+from contextlib import ExitStack
 from unittest.mock import patch
 
 from benchmark import poi_scaling as scaling
 
 
 class CameraReadinessTest(unittest.TestCase):
+    def test_scale_only_starts_camera_services_after_poi_enrollment(self):
+        with ExitStack() as stack:
+            for name in ("set_stream_density", "generate_cameras_override", "reinit_env",
+                         "write_env_var", "generate_dlstreamer_config", "_wait_for_web_healthy",
+                         "_delete_cloned_scenes", "_wait_for_camera_rtsp_ready", "_wait_for_first_detection"):
+                stack.enter_context(patch.object(scaling, name))
+            stack.enter_context(patch.object(scaling, "read_zone_config", return_value={}))
+            stack.enter_context(patch.object(scaling, "_scenescape_import_scene", return_value=("id", "cam")))
+            stack.enter_context(patch.object(scaling.time, "sleep"))
+            stack.enter_context(patch.object(scaling.subprocess, "run"))
+            compose = stack.enter_context(patch.object(scaling, "docker_compose"))
+            for scenes in (1, 5):
+                compose.reset_mock()
+                scaling.scale_pipeline_services(".", scenes)
+                starts = [c.args[1].split() for c in compose.call_args_list if c.args[1].startswith("up ")]
+                for start in starts:
+                    targets = [arg for arg in start[1:] if not arg.startswith("-")]
+                    self.assertTrue(targets)
+                    self.assertTrue(all(t.startswith(("lp-video", "lp-cams")) for t in targets))
+                if scenes == 5:
+                    self.assertIn("lp-video-5", starts[0])
+                    self.assertNotIn("lp-video-6", starts[0])
+                    self.assertIn("lp-cams-6", starts[1])
+                    self.assertIn("lp-video-6", starts[-1])
+
     @patch.object(scaling.time, "sleep")
     @patch.object(scaling.subprocess, "run")
     def test_detection_must_identify_the_exact_camera_on_the_same_line(self, run, sleep):
